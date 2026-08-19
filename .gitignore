@@ -1,0 +1,27 @@
+# Compiled binaries and intermediate build files
+Binaries/
+Intermediate/
+DerivedDataCache/
+Build/
+Saved/
+
+# Visual Studio / Rider project files (regenerated automatically)
+.vs/
+*.sln
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.opendb
+.vsconfig
+
+# Rider
+.idea/
+
+# Mac
+.DS_Store
+
+# Plugin intermediate/binary folders (if you add plugins later)
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
