@@ -3,7 +3,9 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Interfaces/Interactable.h"
+#include "Data/GameProject.h"
 #include "InteractableComputer.generated.h"
+
 
 class UStaticMeshComponent;
 
@@ -21,4 +23,13 @@ public:
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	UStaticMeshComponent* MeshComponent;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<class UDevMenuWidget> DevMenuWidgetClass;
+
+	UPROPERTY()
+	class UDevMenuWidget* DevMenuWidgetInstance;
+
+	UFUNCTION()
+	void HandleDevelopmentStarted(FGameProject StartedProject);
 };
