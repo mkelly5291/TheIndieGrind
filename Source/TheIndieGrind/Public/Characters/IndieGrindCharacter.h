@@ -40,4 +40,18 @@ protected:
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UInputAction* InteractAction;
+
+	UPROPERTY(EditAnywhere, Category = "Interaction")
+	float InteractionDistance = 250.f;
+
+	UPROPERTY()
+	AActor* CurrentInteractable;
+
+	void CheckForInteractable();
+	void Interact();
+
+	virtual void Tick(float DeltaTime) override;
 };
