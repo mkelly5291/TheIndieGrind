@@ -16,5 +16,5 @@ void AInteractableComputer::Interact_Implementation(AActor* Interactor)
 
 FText AInteractableComputer::GetInteractionPrompt_Implementation() const
 {
-	return FText::FromString(TEXT("Press E to use computer"));
+	return FText::FromString(TEXT("'Press E to use computer'"));
 }

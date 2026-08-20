@@ -4,8 +4,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Interfaces/Interactable.h"
-#include "DrawDebugHelpers.h"
-
+#include "UI/InteractionPromptWidget.h"
 
 AIndieGrindCharacter::AIndieGrindCharacter()
 {
@@ -23,6 +22,7 @@ AIndieGrindCharacter::AIndieGrindCharacter()
 void AIndieGrindCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem =
@@ -32,6 +32,16 @@ void AIndieGrindCharacter::BeginPlay()
 			{
 				Subsystem->AddMappingContext(DefaultMappingContext, 0);
 			}
+		}
+	}
+
+	if (InteractionPromptWidgetClass)
+	{
+		InteractionPromptWidgetInstance = CreateWidget<UInteractionPromptWidget>(GetWorld(), InteractionPromptWidgetClass);
+		if (InteractionPromptWidgetInstance)
+		{
+			InteractionPromptWidgetInstance->AddToViewport();
+			InteractionPromptWidgetInstance->SetVisibility(ESlateVisibility::Collapsed);
 		}
 	}
 }
@@ -73,15 +83,24 @@ void AIndieGrindCharacter::CheckForInteractable()
 
 	bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
 
-	DrawDebugLine(GetWorld(), Start, End, bHit ? FColor::Green : FColor::Red, false, 0.f, 0, 1.f);
-
 	if (bHit && Hit.GetActor() && Hit.GetActor()->Implements<UInteractable>())
 	{
 		CurrentInteractable = Hit.GetActor();
+
+		if (InteractionPromptWidgetInstance)
+		{
+			InteractionPromptWidgetInstance->SetPromptText(IInteractable::Execute_GetInteractionPrompt(CurrentInteractable));
+			InteractionPromptWidgetInstance->SetVisibility(ESlateVisibility::Visible);
+		}
 	}
 	else
 	{
 		CurrentInteractable = nullptr;
+
+		if (InteractionPromptWidgetInstance)
+		{
+			InteractionPromptWidgetInstance->SetVisibility(ESlateVisibility::Collapsed);
+		}
 	}
 }
 
@@ -92,9 +111,6 @@ void AIndieGrindCharacter::Interact()
 		IInteractable::Execute_Interact(CurrentInteractable, this);
 	}
 }
-
-
-
 
 void AIndieGrindCharacter::Move(const FInputActionValue& Value)
 {

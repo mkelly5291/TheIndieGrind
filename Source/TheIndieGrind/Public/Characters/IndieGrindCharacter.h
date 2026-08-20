@@ -54,4 +54,10 @@ protected:
 	void Interact();
 
 	virtual void Tick(float DeltaTime) override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<class UInteractionPromptWidget> InteractionPromptWidgetClass;
+
+	UPROPERTY()
+	class UInteractionPromptWidget* InteractionPromptWidgetInstance;
 };
