@@ -1,6 +1,7 @@
 #include "Actors/InteractableComputer.h"
 #include "Components/StaticMeshComponent.h"
 #include "UI/DevMenuWidget.h"
+#include "Characters/IndieGrindCharacter.h"
 #include "Kismet/GameplayStatics.h"
 
 AInteractableComputer::AInteractableComputer()
@@ -30,10 +31,14 @@ void AInteractableComputer::Interact_Implementation(AActor* Interactor)
 		DevMenuWidgetInstance->AddToViewport();
 		DevMenuWidgetInstance->OnDevelopmentStarted.AddDynamic(this, &AInteractableComputer::HandleDevelopmentStarted);
 
-		// Show mouse cursor and let the player click UI while the menu is open
 		PC->SetShowMouseCursor(true);
 		FInputModeUIOnly InputMode;
 		PC->SetInputMode(InputMode);
+
+		if (AIndieGrindCharacter* Character = Cast<AIndieGrindCharacter>(Interactor))
+		{
+			Character->SetInteractionEnabled(false);
+		}
 	}
 }
 
@@ -47,11 +52,15 @@ void AInteractableComputer::HandleDevelopmentStarted(FGameProject StartedProject
 	UE_LOG(LogTemp, Warning, TEXT("Development started! Genre: %d, Topic: %d, Time Required: %f"),
 		(int32)StartedProject.Genre, (int32)StartedProject.Topic, StartedProject.DevTimeRequired);
 
-	// Restore normal gameplay input
 	if (APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController()))
 	{
 		PC->SetShowMouseCursor(false);
 		FInputModeGameOnly InputMode;
 		PC->SetInputMode(InputMode);
+
+		if (AIndieGrindCharacter* Character = Cast<AIndieGrindCharacter>(PC->GetPawn()))
+		{
+			Character->SetInteractionEnabled(true);
+		}
 	}
 }

@@ -74,6 +74,11 @@ void AIndieGrindCharacter::Tick(float DeltaTime)
 
 void AIndieGrindCharacter::CheckForInteractable()
 {
+	if (!bInteractionEnabled)
+	{
+		return;
+	}
+
 	FVector Start = FirstPersonCamera->GetComponentLocation();
 	FVector End = Start + (FirstPersonCamera->GetForwardVector() * InteractionDistance);
 
@@ -132,5 +137,15 @@ void AIndieGrindCharacter::Look(const FInputActionValue& Value)
 	{
 		AddControllerYawInput(LookVector.X);
 		AddControllerPitchInput(LookVector.Y);
+	}
+}
+
+void AIndieGrindCharacter::SetInteractionEnabled(bool bEnabled)
+{
+	bInteractionEnabled = bEnabled;
+
+	if (!bEnabled && InteractionPromptWidgetInstance)
+	{
+		InteractionPromptWidgetInstance->SetVisibility(ESlateVisibility::Collapsed);
 	}
 }

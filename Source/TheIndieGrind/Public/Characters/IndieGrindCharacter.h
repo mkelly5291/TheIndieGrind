@@ -18,6 +18,7 @@ class THEINDIEGRIND_API AIndieGrindCharacter : public ACharacter
 public:
 	AIndieGrindCharacter();
 
+	void SetInteractionEnabled(bool bEnabled);
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -60,4 +61,6 @@ protected:
 
 	UPROPERTY()
 	class UInteractionPromptWidget* InteractionPromptWidgetInstance;
+
+	bool bInteractionEnabled = true;
 };
