@@ -2,7 +2,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "UI/DevMenuWidget.h"
 #include "Characters/IndieGrindCharacter.h"
+#include "Data/TaskLibrary.h"
 #include "Kismet/GameplayStatics.h"
+
 
 AInteractableComputer::AInteractableComputer()
 {
@@ -51,6 +53,15 @@ void AInteractableComputer::HandleDevelopmentStarted(FGameProject StartedProject
 {
 	UE_LOG(LogTemp, Warning, TEXT("Development started! Genre: %d, Topic: %d, Time Required: %f"),
 		(int32)StartedProject.Genre, (int32)StartedProject.Topic, StartedProject.DevTimeRequired);
+
+	if (TaskDataTable)
+	{
+		TArray<FTaskDefinition> Tasks = UTaskLibrary::GetTasksForGenre(TaskDataTable, StartedProject.Genre);
+		for (const FTaskDefinition& Task : Tasks)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Task available: %s"), *Task.TaskDisplayName.ToString());
+		}
+	}
 
 	if (APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController()))
 	{

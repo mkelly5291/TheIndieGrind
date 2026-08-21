@@ -32,4 +32,7 @@ protected:
 
 	UFUNCTION()
 	void HandleDevelopmentStarted(FGameProject StartedProject);
+
+	UPROPERTY(EditAnywhere, Category = "Development")
+	UDataTable* TaskDataTable;
 };
