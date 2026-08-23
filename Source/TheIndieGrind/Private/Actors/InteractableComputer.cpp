@@ -4,6 +4,8 @@
 #include "Characters/IndieGrindCharacter.h"
 #include "Data/TaskLibrary.h"
 #include "UI/BurndownWidget.h"
+#include "UI/MinigameWidget.h"
+#include "UI/ReactionMinigameWidget.h"
 #include "Kismet/GameplayStatics.h"
 
 
@@ -69,6 +71,46 @@ void AInteractableComputer::HandleDevelopmentStarted(FGameProject StartedProject
 
 void AInteractableComputer::HandleTaskSelected(FTaskDefinition SelectedTask)
 {
-	UE_LOG(LogTemp, Warning, TEXT("Task selected: %s minigame would start here"), *SelectedTask.TaskDisplayName.ToString());
-	// Next step: launch the actual minigame for this task
+	CurrentTask = SelectedTask;
+
+	// Close the burndown while the minigame is active
+	if (BurndownWidgetInstance)
+	{
+		BurndownWidgetInstance->RemoveFromParent();
+	}
+
+	switch (SelectedTask.MinigameType)
+	{
+	case EMinigameType::Reaction:
+		if (ReactionMinigameWidgetClass)
+		{
+			UReactionMinigameWidget* ReactionWidget = CreateWidget<UReactionMinigameWidget>(GetWorld(), ReactionMinigameWidgetClass);
+			if (ReactionWidget)
+			{
+				ActiveMinigameWidget = ReactionWidget;
+				ActiveMinigameWidget->OnMinigameCompleted.AddDynamic(this, &AInteractableComputer::HandleMinigameCompleted);
+				ActiveMinigameWidget->AddToViewport();
+				ActiveMinigameWidget->SetKeyboardFocus();
+				ReactionWidget->StartMinigame();
+			}
+		}
+		break;
+
+	default:
+		UE_LOG(LogTemp, Warning, TEXT("No minigame implemented yet for this type"));
+		break;
+	}
+}
+
+void AInteractableComputer::HandleMinigameCompleted(float Score)
+{
+	UE_LOG(LogTemp, Warning, TEXT("Minigame completed for task '%s' with score %.2f"), *CurrentTask.TaskDisplayName.ToString(), Score);
+
+	if (ActiveMinigameWidget)
+	{
+		ActiveMinigameWidget->RemoveFromParent();
+		ActiveMinigameWidget = nullptr;
+	}
+
+	// Next step: start the progress timer phase using this score
 }

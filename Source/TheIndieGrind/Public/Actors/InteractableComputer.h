@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Interfaces/Interactable.h"
 #include "Data/GameProject.h"
+#include "Data/TaskDefinition.h"
 #include "InteractableComputer.generated.h"
 
 
@@ -47,4 +48,16 @@ protected:
 
 	UPROPERTY()
 	FGameProject CurrentProject;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<class UReactionMinigameWidget> ReactionMinigameWidgetClass;
+
+	UPROPERTY()
+	class UMinigameWidget* ActiveMinigameWidget;
+
+	UPROPERTY()
+	FTaskDefinition CurrentTask;
+
+	UFUNCTION()
+	void HandleMinigameCompleted(float Score);
 };
