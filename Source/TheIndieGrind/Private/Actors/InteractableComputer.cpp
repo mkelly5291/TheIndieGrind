@@ -3,6 +3,7 @@
 #include "UI/DevMenuWidget.h"
 #include "Characters/IndieGrindCharacter.h"
 #include "Data/TaskLibrary.h"
+#include "UI/BurndownWidget.h"
 #include "Kismet/GameplayStatics.h"
 
 
@@ -51,27 +52,23 @@ FText AInteractableComputer::GetInteractionPrompt_Implementation() const
 
 void AInteractableComputer::HandleDevelopmentStarted(FGameProject StartedProject)
 {
-	UE_LOG(LogTemp, Warning, TEXT("Development started! Genre: %d, Topic: %d, Time Required: %f"),
-		(int32)StartedProject.Genre, (int32)StartedProject.Topic, StartedProject.DevTimeRequired);
+	CurrentProject = StartedProject;
 
-	if (TaskDataTable)
+	if (BurndownWidgetClass && TaskDataTable)
 	{
-		TArray<FTaskDefinition> Tasks = UTaskLibrary::GetTasksForGenre(TaskDataTable, StartedProject.Genre);
-		for (const FTaskDefinition& Task : Tasks)
+		BurndownWidgetInstance = CreateWidget<UBurndownWidget>(GetWorld(), BurndownWidgetClass);
+		if (BurndownWidgetInstance)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Task available: %s"), *Task.TaskDisplayName.ToString());
+			TArray<FTaskDefinition> Tasks = UTaskLibrary::GetTasksForGenre(TaskDataTable, StartedProject.Genre);
+			BurndownWidgetInstance->PopulateTasks(Tasks);
+			BurndownWidgetInstance->OnBurndownTaskSelected.AddDynamic(this, &AInteractableComputer::HandleTaskSelected);
+			BurndownWidgetInstance->AddToViewport();
 		}
 	}
+}
 
-	if (APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController()))
-	{
-		PC->SetShowMouseCursor(false);
-		FInputModeGameOnly InputMode;
-		PC->SetInputMode(InputMode);
-
-		if (AIndieGrindCharacter* Character = Cast<AIndieGrindCharacter>(PC->GetPawn()))
-		{
-			Character->SetInteractionEnabled(true);
-		}
-	}
+void AInteractableComputer::HandleTaskSelected(FTaskDefinition SelectedTask)
+{
+	UE_LOG(LogTemp, Warning, TEXT("Task selected: %s minigame would start here"), *SelectedTask.TaskDisplayName.ToString());
+	// Next step: launch the actual minigame for this task
 }

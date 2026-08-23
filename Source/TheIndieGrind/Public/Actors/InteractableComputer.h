@@ -35,4 +35,16 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Development")
 	UDataTable* TaskDataTable;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<class UBurndownWidget> BurndownWidgetClass;
+
+	UPROPERTY()
+	class UBurndownWidget* BurndownWidgetInstance;
+
+	UFUNCTION()
+	void HandleTaskSelected(FTaskDefinition SelectedTask);
+
+	UPROPERTY()
+	FGameProject CurrentProject;
 };
