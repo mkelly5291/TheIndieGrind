@@ -17,7 +17,7 @@ class THEINDIEGRIND_API AInteractableComputer : public AActor, public IInteracta
 
 public:
 	AInteractableComputer();
-
+	virtual void Tick(float DeltaTime) override;
 	virtual void Interact_Implementation(AActor* Interactor) override;
 	virtual FText GetInteractionPrompt_Implementation() const override;
 
@@ -60,4 +60,22 @@ protected:
 
 	UFUNCTION()
 	void HandleMinigameCompleted(float Score);
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<class UTaskProgressWidget> TaskProgressWidgetClass;
+
+	UPROPERTY()
+	class UTaskProgressWidget* TaskProgressWidgetInstance;
+
+	UPROPERTY()
+	float CurrentTaskScore = 0.f;
+
+	UFUNCTION()
+	void HandleTaskProgressCompleted();
+
+	UPROPERTY()
+	int32 CompletedTaskCount = 0;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
+	class UWidgetComponent* ProgressWidgetComponent;
 };

@@ -1,20 +1,51 @@
 #include "Actors/InteractableComputer.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/WidgetComponent.h"
 #include "UI/DevMenuWidget.h"
-#include "Characters/IndieGrindCharacter.h"
-#include "Data/TaskLibrary.h"
 #include "UI/BurndownWidget.h"
 #include "UI/MinigameWidget.h"
 #include "UI/ReactionMinigameWidget.h"
+#include "UI/TaskProgressWidget.h"
+#include "Data/TaskLibrary.h"
+#include "Characters/IndieGrindCharacter.h"
 #include "Kismet/GameplayStatics.h"
-
+#include "Kismet/KismetMathLibrary.h"
 
 AInteractableComputer::AInteractableComputer()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 
 	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MeshComponent"));
 	RootComponent = MeshComponent;
+
+	ProgressWidgetComponent = CreateDefaultSubobject<UWidgetComponent>(TEXT("ProgressWidgetComponent"));
+	ProgressWidgetComponent->SetupAttachment(RootComponent);
+	ProgressWidgetComponent->SetWidgetSpace(EWidgetSpace::World);
+	ProgressWidgetComponent->SetDrawSize(FVector2D(300.f, 80.f));
+	ProgressWidgetComponent->SetTwoSided(true);
+	ProgressWidgetComponent->SetRelativeLocation(FVector(0.f, 0.f, 150.f));
+}
+
+void AInteractableComputer::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	if (!ProgressWidgetComponent)
+	{
+		return;
+	}
+
+	APlayerCameraManager* CameraManager = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	if (!CameraManager)
+	{
+		return;
+	}
+
+	FVector CameraLocation = CameraManager->GetCameraLocation();
+	FVector WidgetLocation = ProgressWidgetComponent->GetComponentLocation();
+
+	FRotator LookAtRotation = UKismetMathLibrary::FindLookAtRotation(WidgetLocation, CameraLocation);
+	ProgressWidgetComponent->SetWorldRotation(LookAtRotation);
 }
 
 void AInteractableComputer::Interact_Implementation(AActor* Interactor)
@@ -55,6 +86,7 @@ FText AInteractableComputer::GetInteractionPrompt_Implementation() const
 void AInteractableComputer::HandleDevelopmentStarted(FGameProject StartedProject)
 {
 	CurrentProject = StartedProject;
+	CompletedTaskCount = 0;
 
 	if (BurndownWidgetClass && TaskDataTable)
 	{
@@ -73,7 +105,6 @@ void AInteractableComputer::HandleTaskSelected(FTaskDefinition SelectedTask)
 {
 	CurrentTask = SelectedTask;
 
-	// Close the burndown while the minigame is active
 	if (BurndownWidgetInstance)
 	{
 		BurndownWidgetInstance->RemoveFromParent();
@@ -104,7 +135,7 @@ void AInteractableComputer::HandleTaskSelected(FTaskDefinition SelectedTask)
 
 void AInteractableComputer::HandleMinigameCompleted(float Score)
 {
-	UE_LOG(LogTemp, Warning, TEXT("Minigame completed for task '%s' with score %.2f"), *CurrentTask.TaskDisplayName.ToString(), Score);
+	CurrentTaskScore = Score;
 
 	if (ActiveMinigameWidget)
 	{
@@ -112,5 +143,46 @@ void AInteractableComputer::HandleMinigameCompleted(float Score)
 		ActiveMinigameWidget = nullptr;
 	}
 
-	// Next step: start the progress timer phase using this score
+	if (TaskProgressWidgetClass && ProgressWidgetComponent)
+	{
+		ProgressWidgetComponent->SetWidgetClass(TaskProgressWidgetClass);
+		ProgressWidgetComponent->SetVisibility(true);
+		ProgressWidgetComponent->InitWidget();
+
+		TaskProgressWidgetInstance = Cast<UTaskProgressWidget>(ProgressWidgetComponent->GetUserWidgetObject());
+		if (TaskProgressWidgetInstance)
+		{
+			TaskProgressWidgetInstance->OnTaskProgressCompleted.AddDynamic(this, &AInteractableComputer::HandleTaskProgressCompleted);
+			TaskProgressWidgetInstance->StartProgress(CurrentTask.TaskDisplayName, CurrentTask.BaseTaskTime);
+		}
+	}
+
+	if (APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController()))
+	{
+		PC->SetShowMouseCursor(false);
+		FInputModeGameOnly InputMode;
+		PC->SetInputMode(InputMode);
+	}
+}
+
+void AInteractableComputer::HandleTaskProgressCompleted()
+{
+	if (ProgressWidgetComponent)
+	{
+		ProgressWidgetComponent->SetVisibility(false);
+	}
+
+	float PreviousTotal = CurrentProject.QualityScore * CompletedTaskCount;
+	CompletedTaskCount++;
+	CurrentProject.QualityScore = (PreviousTotal + CurrentTaskScore) / CompletedTaskCount;
+
+	UE_LOG(LogTemp, Warning, TEXT("Task '%s' complete. Project quality now: %.2f"), *CurrentTask.TaskDisplayName.ToString(), CurrentProject.QualityScore);
+
+	if (APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController()))
+	{
+		if (AIndieGrindCharacter* Character = Cast<AIndieGrindCharacter>(PC->GetPawn()))
+		{
+			Character->SetInteractionEnabled(true);
+		}
+	}
 }
