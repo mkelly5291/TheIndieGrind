@@ -78,4 +78,17 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
 	class UWidgetComponent* ProgressWidgetComponent;
+
+	UPROPERTY()
+	bool bProjectActive = false;
+
+	UPROPERTY()
+	TArray<ETaskCategory> CompletedTaskCategories;
+
+	void OpenBurndownForCurrentProject(AActor* Interactor = nullptr);
+	bool AreAllRequiredTasksComplete(const TArray<FTaskDefinition>& AllTasks) const;
+	void TriggerShip();
+
+	void EnterMenuInputMode(AActor* Interactor);
+	void ExitMenuInputMode();
 };

@@ -50,13 +50,19 @@ void AInteractableComputer::Tick(float DeltaTime)
 
 void AInteractableComputer::Interact_Implementation(AActor* Interactor)
 {
-	if (!DevMenuWidgetClass)
+	APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController());
+	if (!PC)
 	{
 		return;
 	}
 
-	APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController());
-	if (!PC)
+	if (bProjectActive)
+	{
+		OpenBurndownForCurrentProject(Interactor);
+		return;
+	}
+
+	if (!DevMenuWidgetClass)
 	{
 		return;
 	}
@@ -66,15 +72,7 @@ void AInteractableComputer::Interact_Implementation(AActor* Interactor)
 	{
 		DevMenuWidgetInstance->AddToViewport();
 		DevMenuWidgetInstance->OnDevelopmentStarted.AddDynamic(this, &AInteractableComputer::HandleDevelopmentStarted);
-
-		PC->SetShowMouseCursor(true);
-		FInputModeUIOnly InputMode;
-		PC->SetInputMode(InputMode);
-
-		if (AIndieGrindCharacter* Character = Cast<AIndieGrindCharacter>(Interactor))
-		{
-			Character->SetInteractionEnabled(false);
-		}
+		EnterMenuInputMode(Interactor);
 	}
 }
 
@@ -87,18 +85,10 @@ void AInteractableComputer::HandleDevelopmentStarted(FGameProject StartedProject
 {
 	CurrentProject = StartedProject;
 	CompletedTaskCount = 0;
+	bProjectActive = true;
+	CompletedTaskCategories.Empty();
 
-	if (BurndownWidgetClass && TaskDataTable)
-	{
-		BurndownWidgetInstance = CreateWidget<UBurndownWidget>(GetWorld(), BurndownWidgetClass);
-		if (BurndownWidgetInstance)
-		{
-			TArray<FTaskDefinition> Tasks = UTaskLibrary::GetTasksForGenre(TaskDataTable, StartedProject.Genre);
-			BurndownWidgetInstance->PopulateTasks(Tasks);
-			BurndownWidgetInstance->OnBurndownTaskSelected.AddDynamic(this, &AInteractableComputer::HandleTaskSelected);
-			BurndownWidgetInstance->AddToViewport();
-		}
-	}
+	OpenBurndownForCurrentProject();
 }
 
 void AInteractableComputer::HandleTaskSelected(FTaskDefinition SelectedTask)
@@ -157,12 +147,7 @@ void AInteractableComputer::HandleMinigameCompleted(float Score)
 		}
 	}
 
-	if (APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController()))
-	{
-		PC->SetShowMouseCursor(false);
-		FInputModeGameOnly InputMode;
-		PC->SetInputMode(InputMode);
-	}
+	ExitMenuInputMode();
 }
 
 void AInteractableComputer::HandleTaskProgressCompleted()
@@ -176,6 +161,8 @@ void AInteractableComputer::HandleTaskProgressCompleted()
 	CompletedTaskCount++;
 	CurrentProject.QualityScore = (PreviousTotal + CurrentTaskScore) / CompletedTaskCount;
 
+	CompletedTaskCategories.Add(CurrentTask.TaskCategory);
+
 	UE_LOG(LogTemp, Warning, TEXT("Task '%s' complete. Project quality now: %.2f"), *CurrentTask.TaskDisplayName.ToString(), CurrentProject.QualityScore);
 
 	if (APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController()))
@@ -185,4 +172,95 @@ void AInteractableComputer::HandleTaskProgressCompleted()
 			Character->SetInteractionEnabled(true);
 		}
 	}
+}
+
+void AInteractableComputer::OpenBurndownForCurrentProject(AActor* Interactor)
+{
+	if (!TaskDataTable)
+	{
+		return;
+	}
+
+	TArray<FTaskDefinition> AllTasks = UTaskLibrary::GetTasksForGenre(TaskDataTable, CurrentProject.Genre);
+
+	if (AreAllRequiredTasksComplete(AllTasks))
+	{
+		TriggerShip();
+		return;
+	}
+
+	TArray<FTaskDefinition> RemainingTasks;
+	for (const FTaskDefinition& Task : AllTasks)
+	{
+		if (!CompletedTaskCategories.Contains(Task.TaskCategory))
+		{
+			RemainingTasks.Add(Task);
+		}
+	}
+
+	if (BurndownWidgetClass)
+	{
+		BurndownWidgetInstance = CreateWidget<UBurndownWidget>(GetWorld(), BurndownWidgetClass);
+		if (BurndownWidgetInstance)
+		{
+			BurndownWidgetInstance->PopulateTasks(RemainingTasks);
+			BurndownWidgetInstance->OnBurndownTaskSelected.AddDynamic(this, &AInteractableComputer::HandleTaskSelected);
+			BurndownWidgetInstance->AddToViewport();
+			EnterMenuInputMode(Interactor);
+		}
+	}
+}
+
+bool AInteractableComputer::AreAllRequiredTasksComplete(const TArray<FTaskDefinition>& AllTasks) const
+{
+	for (const FTaskDefinition& Task : AllTasks)
+	{
+		if (Task.bRequired && !CompletedTaskCategories.Contains(Task.TaskCategory))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+void AInteractableComputer::TriggerShip()
+{
+	bProjectActive = false;
+
+	UE_LOG(LogTemp, Warning, TEXT("All tasks complete! Ready to ship '%s' (Genre: %d, Topic: %d, Quality: %.2f)"),
+		*CurrentProject.GameName.ToString(), (int32)CurrentProject.Genre, (int32)CurrentProject.Topic, CurrentProject.QualityScore);
+
+	// Next step: actual ship/results screen and sales calculation
+}
+
+void AInteractableComputer::EnterMenuInputMode(AActor* Interactor)
+{
+	APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController());
+	if (!PC)
+	{
+		return;
+	}
+
+	PC->SetShowMouseCursor(true);
+	FInputModeUIOnly InputMode;
+	PC->SetInputMode(InputMode);
+
+	AIndieGrindCharacter* Character = Interactor ? Cast<AIndieGrindCharacter>(Interactor) : Cast<AIndieGrindCharacter>(PC->GetPawn());
+	if (Character)
+	{
+		Character->SetInteractionEnabled(false);
+	}
+}
+
+void AInteractableComputer::ExitMenuInputMode()
+{
+	APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController());
+	if (!PC)
+	{
+		return;
+	}
+
+	PC->SetShowMouseCursor(false);
+	FInputModeGameOnly InputMode;
+	PC->SetInputMode(InputMode);
 }

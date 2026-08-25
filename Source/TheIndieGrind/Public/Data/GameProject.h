@@ -40,4 +40,7 @@ struct FGameProject
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game Project")
 	float QualityScore = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game Project")
+	FText GameName;
 };
