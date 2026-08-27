@@ -91,4 +91,7 @@ protected:
 
 	void EnterMenuInputMode(AActor* Interactor);
 	void ExitMenuInputMode();
+
+	UFUNCTION()
+	void HandleReleaseGameClicked();
 };

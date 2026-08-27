@@ -26,3 +26,11 @@ void UTaskEntryWidget::OnSelectClicked()
 {
 	OnTaskSelected.Broadcast(TaskDefinition);
 }
+
+void UTaskEntryWidget::SetCompleted(bool bCompleted)
+{
+	if (SelectTaskButton)
+	{
+		SelectTaskButton->SetVisibility(bCompleted ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	}
+}

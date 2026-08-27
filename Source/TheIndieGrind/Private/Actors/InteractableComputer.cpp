@@ -183,28 +183,31 @@ void AInteractableComputer::OpenBurndownForCurrentProject(AActor* Interactor)
 
 	TArray<FTaskDefinition> AllTasks = UTaskLibrary::GetTasksForGenre(TaskDataTable, CurrentProject.Genre);
 
-	if (AreAllRequiredTasksComplete(AllTasks))
-	{
-		TriggerShip();
-		return;
-	}
+	TArray<FTaskDefinition> ToDoTasks;
+	TArray<FTaskDefinition> CompletedTasks;
 
-	TArray<FTaskDefinition> RemainingTasks;
 	for (const FTaskDefinition& Task : AllTasks)
 	{
-		if (!CompletedTaskCategories.Contains(Task.TaskCategory))
+		if (CompletedTaskCategories.Contains(Task.TaskCategory))
 		{
-			RemainingTasks.Add(Task);
+			CompletedTasks.Add(Task);
+		}
+		else
+		{
+			ToDoTasks.Add(Task);
 		}
 	}
+
+	bool bAllRequiredComplete = AreAllRequiredTasksComplete(AllTasks);
 
 	if (BurndownWidgetClass)
 	{
 		BurndownWidgetInstance = CreateWidget<UBurndownWidget>(GetWorld(), BurndownWidgetClass);
 		if (BurndownWidgetInstance)
 		{
-			BurndownWidgetInstance->PopulateTasks(RemainingTasks);
+			BurndownWidgetInstance->PopulateTasks(ToDoTasks, CompletedTasks, bAllRequiredComplete);
 			BurndownWidgetInstance->OnBurndownTaskSelected.AddDynamic(this, &AInteractableComputer::HandleTaskSelected);
+			BurndownWidgetInstance->OnReleaseGameClicked.AddDynamic(this, &AInteractableComputer::HandleReleaseGameClicked);
 			BurndownWidgetInstance->AddToViewport();
 			EnterMenuInputMode(Interactor);
 		}
@@ -263,4 +266,14 @@ void AInteractableComputer::ExitMenuInputMode()
 	PC->SetShowMouseCursor(false);
 	FInputModeGameOnly InputMode;
 	PC->SetInputMode(InputMode);
+}
+
+void AInteractableComputer::HandleReleaseGameClicked()
+{
+	if (BurndownWidgetInstance)
+	{
+		BurndownWidgetInstance->RemoveFromParent();
+	}
+
+	TriggerShip();
 }

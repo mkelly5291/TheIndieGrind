@@ -20,6 +20,7 @@ public:
 	FOnTaskSelected OnTaskSelected;
 
 	void SetupTask(const FTaskDefinition& InTaskDefinition);
+	void SetCompleted(bool bCompleted);
 
 protected:
 	virtual void NativeConstruct() override;

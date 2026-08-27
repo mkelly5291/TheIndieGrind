@@ -7,6 +7,7 @@
 
 class UScrollBox;
 class UTaskEntryWidget;
+class UButton;
 
 UCLASS()
 class THEINDIEGRIND_API UBurndownWidget : public UUserWidget
@@ -15,19 +16,34 @@ class THEINDIEGRIND_API UBurndownWidget : public UUserWidget
 
 public:
 	DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBurndownTaskSelected, FTaskDefinition, SelectedTask);
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnReleaseGameClicked);
 
 	UPROPERTY(BlueprintAssignable, Category = "Task")
 	FOnBurndownTaskSelected OnBurndownTaskSelected;
 
-	void PopulateTasks(const TArray<FTaskDefinition>& Tasks);
+	UPROPERTY(BlueprintAssignable, Category = "Task")
+	FOnReleaseGameClicked OnReleaseGameClicked;
+
+	void PopulateTasks(const TArray<FTaskDefinition>& ToDoTasks, const TArray<FTaskDefinition>& CompletedTasks, bool bAllRequiredComplete);
 
 protected:
+	virtual void NativeConstruct() override;
+
 	UPROPERTY(meta = (BindWidget))
-	UScrollBox* TaskListContainer;
+	UScrollBox* ToDoListContainer;
+
+	UPROPERTY(meta = (BindWidget))
+	UScrollBox* CompletedListContainer;
+
+	UPROPERTY(meta = (BindWidget))
+	UButton* ReleaseGameButton;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Task")
 	TSubclassOf<UTaskEntryWidget> TaskEntryWidgetClass;
 
 	UFUNCTION()
 	void HandleTaskEntrySelected(FTaskDefinition SelectedTask);
+
+	UFUNCTION()
+	void OnReleaseClicked();
 };
