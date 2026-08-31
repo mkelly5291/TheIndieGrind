@@ -94,4 +94,13 @@ protected:
 
 	UFUNCTION()
 	void HandleReleaseGameClicked();
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<class UShipResultsWidget> ShipResultsWidgetClass;
+
+	UPROPERTY()
+	class UShipResultsWidget* ShipResultsWidgetInstance;
+
+	UFUNCTION()
+	void HandleResultsClosed();
 };

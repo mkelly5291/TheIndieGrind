@@ -8,6 +8,8 @@
 #include "UI/TaskProgressWidget.h"
 #include "Data/TaskLibrary.h"
 #include "Characters/IndieGrindCharacter.h"
+#include "Core/IndieGrindGameInstance.h"
+#include "UI/ShipResultsWidget.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMathLibrary.h"
 
@@ -230,10 +232,35 @@ void AInteractableComputer::TriggerShip()
 {
 	bProjectActive = false;
 
-	UE_LOG(LogTemp, Warning, TEXT("All tasks complete! Ready to ship '%s' (Genre: %d, Topic: %d, Quality: %.2f)"),
-		*CurrentProject.GameName.ToString(), (int32)CurrentProject.Genre, (int32)CurrentProject.Topic, CurrentProject.QualityScore);
+	if (UIndieGrindGameInstance* GI = Cast<UIndieGrindGameInstance>(GetGameInstance()))
+	{
+		GI->ShipNewGame(CurrentProject);
+	}
 
-	// Next step: actual ship/results screen and sales calculation
+	if (ShipResultsWidgetClass)
+	{
+		ShipResultsWidgetInstance = CreateWidget<UShipResultsWidget>(GetWorld(), ShipResultsWidgetClass);
+		if (ShipResultsWidgetInstance)
+		{
+			ShipResultsWidgetInstance->OnResultsClosed.AddDynamic(this, &AInteractableComputer::HandleResultsClosed);
+			ShipResultsWidgetInstance->AddToViewport();
+			ShipResultsWidgetInstance->ShowResults(CurrentProject.QualityScore, 0.f); // no instant sales figure anymore
+			EnterMenuInputMode(nullptr);
+		}
+	}
+}
+
+void AInteractableComputer::HandleResultsClosed()
+{
+	ExitMenuInputMode();
+
+	if (APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController()))
+	{
+		if (AIndieGrindCharacter* Character = Cast<AIndieGrindCharacter>(PC->GetPawn()))
+		{
+			Character->SetInteractionEnabled(true);
+		}
+	}
 }
 
 void AInteractableComputer::EnterMenuInputMode(AActor* Interactor)
