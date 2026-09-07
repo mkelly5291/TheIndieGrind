@@ -103,4 +103,17 @@ protected:
 
 	UFUNCTION()
 	void HandleResultsClosed();
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
+	class UWidgetComponent* ScreenWidgetComponent;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<class UDesktopWidget> DesktopWidgetClass;
+
+	UPROPERTY()
+	class UDesktopWidget* DesktopWidgetInstance;
+
+	void ShowDesktop(AActor* Interactor);
+
+	UFUNCTION()
+	void HandleDevelopGameClicked();
 };

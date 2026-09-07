@@ -10,6 +10,7 @@
 #include "Characters/IndieGrindCharacter.h"
 #include "Core/IndieGrindGameInstance.h"
 #include "UI/ShipResultsWidget.h"
+#include "UI/DesktopWidget.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMathLibrary.h"
 
@@ -26,6 +27,13 @@ AInteractableComputer::AInteractableComputer()
 	ProgressWidgetComponent->SetDrawSize(FVector2D(300.f, 80.f));
 	ProgressWidgetComponent->SetTwoSided(true);
 	ProgressWidgetComponent->SetRelativeLocation(FVector(0.f, 0.f, 150.f));
+
+	ScreenWidgetComponent = CreateDefaultSubobject<UWidgetComponent>(TEXT("ScreenWidgetComponent"));
+	ScreenWidgetComponent->SetupAttachment(RootComponent);
+	ScreenWidgetComponent->SetWidgetSpace(EWidgetSpace::World);
+	ScreenWidgetComponent->SetDrawSize(FVector2D(1024.f, 768.f));
+	ScreenWidgetComponent->SetTwoSided(false); 
+	ScreenWidgetComponent->SetVisibility(false);
 }
 
 void AInteractableComputer::Tick(float DeltaTime)
@@ -64,18 +72,7 @@ void AInteractableComputer::Interact_Implementation(AActor* Interactor)
 		return;
 	}
 
-	if (!DevMenuWidgetClass)
-	{
-		return;
-	}
-
-	DevMenuWidgetInstance = CreateWidget<UDevMenuWidget>(PC, DevMenuWidgetClass);
-	if (DevMenuWidgetInstance)
-	{
-		DevMenuWidgetInstance->AddToViewport();
-		DevMenuWidgetInstance->OnDevelopmentStarted.AddDynamic(this, &AInteractableComputer::HandleDevelopmentStarted);
-		EnterMenuInputMode(Interactor);
-	}
+	ShowDesktop(Interactor);
 }
 
 FText AInteractableComputer::GetInteractionPrompt_Implementation() const
@@ -303,4 +300,42 @@ void AInteractableComputer::HandleReleaseGameClicked()
 	}
 
 	TriggerShip();
+}
+
+void AInteractableComputer::ShowDesktop(AActor* Interactor)
+{
+	if (!DesktopWidgetClass || !ScreenWidgetComponent)
+	{
+		return;
+	}
+
+	ScreenWidgetComponent->SetWidgetClass(DesktopWidgetClass);
+	ScreenWidgetComponent->SetVisibility(true);
+	ScreenWidgetComponent->InitWidget();
+
+	DesktopWidgetInstance = Cast<UDesktopWidget>(ScreenWidgetComponent->GetUserWidgetObject());
+	if (DesktopWidgetInstance)
+	{
+		DesktopWidgetInstance->OnDevelopGameClicked.AddDynamic(this, &AInteractableComputer::HandleDevelopGameClicked);
+		DesktopWidgetInstance->PlayPowerOnAnimation();
+	}
+
+	EnterMenuInputMode(Interactor);
+}
+
+void AInteractableComputer::HandleDevelopGameClicked()
+{
+	if (!DevMenuWidgetClass || !ScreenWidgetComponent)
+	{
+		return;
+	}
+
+	ScreenWidgetComponent->SetWidgetClass(DevMenuWidgetClass);
+	ScreenWidgetComponent->InitWidget();
+
+	DevMenuWidgetInstance = Cast<UDevMenuWidget>(ScreenWidgetComponent->GetUserWidgetObject());
+	if (DevMenuWidgetInstance)
+	{
+		DevMenuWidgetInstance->OnDevelopmentStarted.AddDynamic(this, &AInteractableComputer::HandleDevelopmentStarted);
+	}
 }
