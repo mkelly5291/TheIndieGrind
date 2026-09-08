@@ -34,6 +34,11 @@ AInteractableComputer::AInteractableComputer()
 	ScreenWidgetComponent->SetDrawSize(FVector2D(1024.f, 768.f));
 	ScreenWidgetComponent->SetTwoSided(false); 
 	ScreenWidgetComponent->SetVisibility(false);
+
+	ScreenViewCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("ScreenViewCamera"));
+	ScreenViewCamera->SetupAttachment(RootComponent);
+	ScreenViewCamera->SetRelativeLocation(FVector(-40.f, 0.f, 30.f));
+	ScreenViewCamera->SetRelativeRotation(FRotator(0.f, 180.f, 0.f));
 }
 
 void AInteractableComputer::Tick(float DeltaTime)
@@ -269,7 +274,7 @@ void AInteractableComputer::EnterMenuInputMode(AActor* Interactor)
 	}
 
 	PC->SetShowMouseCursor(true);
-	FInputModeUIOnly InputMode;
+	FInputModeGameAndUI InputMode;
 	PC->SetInputMode(InputMode);
 
 	AIndieGrindCharacter* Character = Interactor ? Cast<AIndieGrindCharacter>(Interactor) : Cast<AIndieGrindCharacter>(PC->GetPawn());
@@ -312,15 +317,26 @@ void AInteractableComputer::ShowDesktop(AActor* Interactor)
 	ScreenWidgetComponent->SetWidgetClass(DesktopWidgetClass);
 	ScreenWidgetComponent->SetVisibility(true);
 	ScreenWidgetComponent->InitWidget();
+	
+	if (APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController()))
+	{
+		PC->SetViewTargetWithBlend(this, 0.5f, VTBlend_Cubic);
+	}
 
 	DesktopWidgetInstance = Cast<UDesktopWidget>(ScreenWidgetComponent->GetUserWidgetObject());
 	if (DesktopWidgetInstance)
 	{
 		DesktopWidgetInstance->OnDevelopGameClicked.AddDynamic(this, &AInteractableComputer::HandleDevelopGameClicked);
+		DesktopWidgetInstance->OnExitClicked.AddDynamic(this, &AInteractableComputer::ExitComputer);
 		DesktopWidgetInstance->PlayPowerOnAnimation();
 	}
 
 	EnterMenuInputMode(Interactor);
+
+	if (AIndieGrindCharacter* Character = Cast<AIndieGrindCharacter>(Interactor))
+	{
+		Character->SetUsingComputerScreen(true);
+	}
 }
 
 void AInteractableComputer::HandleDevelopGameClicked()
@@ -337,5 +353,27 @@ void AInteractableComputer::HandleDevelopGameClicked()
 	if (DevMenuWidgetInstance)
 	{
 		DevMenuWidgetInstance->OnDevelopmentStarted.AddDynamic(this, &AInteractableComputer::HandleDevelopmentStarted);
+	}
+}
+
+void AInteractableComputer::ExitComputer()
+{
+	if (ScreenWidgetComponent)
+	{
+		ScreenWidgetComponent->SetVisibility(false);
+	}
+	DesktopWidgetInstance = nullptr;
+
+	ExitMenuInputMode();
+
+	if (APlayerController* PC = Cast<APlayerController>(GetWorld()->GetFirstPlayerController()))
+	{
+		PC->SetViewTargetWithBlend(PC->GetPawn(), 0.5f, VTBlend_Cubic);
+
+		if (AIndieGrindCharacter* Character = Cast<AIndieGrindCharacter>(PC->GetPawn()))
+		{
+			Character->SetInteractionEnabled(true);
+			Character->SetUsingComputerScreen(false);
+		}
 	}
 }

@@ -3,6 +3,8 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Components/WidgetInteractionComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Interfaces/Interactable.h"
 #include "UI/InteractionPromptWidget.h"
 
@@ -17,6 +19,13 @@ AIndieGrindCharacter::AIndieGrindCharacter()
 	// Position the boom roughly at eye height on the capsule
 	CameraBoom->SetRelativeLocation(FVector(0.f, 0.f, 64.f));
 	bUseControllerRotationYaw = true;
+
+	WidgetInteraction = CreateDefaultSubobject<UWidgetInteractionComponent>(TEXT("WidgetInteraction"));
+	WidgetInteraction->SetupAttachment(FirstPersonCamera);
+	WidgetInteraction->InteractionSource = EWidgetInteractionSource::Mouse;
+	WidgetInteraction->InteractionDistance = 1000.f;
+
+	WidgetInteraction->bShowDebug = true;
 }
 
 void AIndieGrindCharacter::BeginPlay()
@@ -63,6 +72,10 @@ void AIndieGrindCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
 		{
 			EnhancedInput->BindAction(InteractAction, ETriggerEvent::Started, this, &AIndieGrindCharacter::Interact);
 		}
+		if (WidgetClickAction)
+		{
+			EnhancedInput->BindAction(WidgetClickAction, ETriggerEvent::Started, this, &AIndieGrindCharacter::OnWidgetClick);
+		}
 	}
 }
 
@@ -70,6 +83,8 @@ void AIndieGrindCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	CheckForInteractable();
+	ClampMouseToScreenBounds();
+
 }
 
 void AIndieGrindCharacter::CheckForInteractable()
@@ -147,5 +162,54 @@ void AIndieGrindCharacter::SetInteractionEnabled(bool bEnabled)
 	if (!bEnabled && InteractionPromptWidgetInstance)
 	{
 		InteractionPromptWidgetInstance->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void AIndieGrindCharacter::SetUsingComputerScreen(bool bUsing)
+{
+	bUsingComputerScreen = bUsing;
+}
+
+void AIndieGrindCharacter::OnWidgetClick()
+{
+	if (bUsingComputerScreen && WidgetInteraction)
+	{
+		bool bIsHovering = WidgetInteraction->IsOverInteractableWidget();
+		UE_LOG(LogTemp, Warning, TEXT("IsOverInteractableWidget: %s"), bIsHovering ? TEXT("true") : TEXT("false"));
+
+		WidgetInteraction->PressPointerKey(EKeys::LeftMouseButton);
+		WidgetInteraction->ReleasePointerKey(EKeys::LeftMouseButton);
+	}
+}
+
+void AIndieGrindCharacter::ClampMouseToScreenBounds()
+{
+	if (!bUsingComputerScreen)
+	{
+		return;
+	}
+
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC)
+	{
+		return;
+	}
+
+	int32 ViewportX, ViewportY;
+	PC->GetViewportSize(ViewportX, ViewportY);
+
+	FVector2D BoundsMin(ScreenBoundsMinFraction.X * ViewportX, ScreenBoundsMinFraction.Y * ViewportY);
+	FVector2D BoundsMax(ScreenBoundsMaxFraction.X * ViewportX, ScreenBoundsMaxFraction.Y * ViewportY);
+
+	float MouseX, MouseY;
+	if (PC->GetMousePosition(MouseX, MouseY))
+	{
+		float ClampedX = FMath::Clamp(MouseX, BoundsMin.X, BoundsMax.X);
+		float ClampedY = FMath::Clamp(MouseY, BoundsMin.Y, BoundsMax.Y);
+
+		if (ClampedX != MouseX || ClampedY != MouseY)
+		{
+			PC->SetMouseLocation(FMath::RoundToInt(ClampedX), FMath::RoundToInt(ClampedY));
+		}
 	}
 }

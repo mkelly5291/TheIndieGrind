@@ -9,11 +9,20 @@ void UDesktopWidget::NativeConstruct()
 	{
 		DevelopGameButton->OnClicked.AddDynamic(this, &UDesktopWidget::OnDevelopGameButtonClicked);
 	}
+	if (ExitButton)
+	{
+		ExitButton->OnClicked.AddDynamic(this, &UDesktopWidget::OnExitButtonClicked);
+	}
 }
 
 void UDesktopWidget::OnDevelopGameButtonClicked()
 {
 	OnDevelopGameClicked.Broadcast();
+}
+
+void UDesktopWidget::OnExitButtonClicked()
+{
+	OnExitClicked.Broadcast();
 }
 
 void UDesktopWidget::PlayPowerOnAnimation()

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Interfaces/Interactable.h"
+#include "Camera/CameraComponent.h"
 #include "Data/GameProject.h"
 #include "Data/TaskDefinition.h"
 #include "InteractableComputer.generated.h"
@@ -116,4 +117,10 @@ protected:
 
 	UFUNCTION()
 	void HandleDevelopGameClicked();
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	class UCameraComponent* ScreenViewCamera;
+
+	UFUNCTION()
+	void ExitComputer();
 };

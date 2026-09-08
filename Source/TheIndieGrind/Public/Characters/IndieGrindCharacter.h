@@ -19,6 +19,8 @@ public:
 	AIndieGrindCharacter();
 
 	void SetInteractionEnabled(bool bEnabled);
+
+	void SetUsingComputerScreen(bool bUsing);
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -63,4 +65,27 @@ protected:
 	class UInteractionPromptWidget* InteractionPromptWidgetInstance;
 
 	bool bInteractionEnabled = true;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
+	class UWidgetInteractionComponent* WidgetInteraction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UInputAction* WidgetClickAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UInputAction* WidgetLookAction;
+
+	void OnWidgetClick();
+
+
+	UPROPERTY()
+	bool bUsingComputerScreen = false;
+
+	UPROPERTY(EditAnywhere, Category = "Interaction")
+	FVector2D ScreenBoundsMinFraction = FVector2D(0.221f, 0.10f);
+
+	UPROPERTY(EditAnywhere, Category = "Interaction")
+	FVector2D ScreenBoundsMaxFraction = FVector2D(0.76f, 0.87f);
+
+	void ClampMouseToScreenBounds();
 };
